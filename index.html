@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pocket Shelf</title>
+<meta name="theme-color" content="#18294a">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="180.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5fa;color:#18294a;font:16px/1.5 system-ui}main{max-width:760px;margin:auto;padding:calc(25px + env(safe-area-inset-top)) 20px 60px}
+header,article,aside{display:flex;align-items:center;gap:12px}header img{border-radius:13px;width:45px}header{font-size:19px;font-weight:750}#status{margin-left:auto;font-size:12px;color:#51617d}
+h1{font-size:clamp(32px,7vw,48px);letter-spacing:-1.7px;margin:40px 0 0}p{color:#51617d;margin:6px 0 18px}
+button,label{font:bold 15px system-ui;background:#18294a;color:white;cursor:pointer;display:inline-block;border:0;border-radius:13px;padding:14px 18px}label{background:#b6edcd;color:#152f38}label:focus-within{outline:3px solid #4276de}input{width:1px;height:1px;position:absolute;opacity:0}
+article{background:white;padding:14px;margin:12px 0;border-radius:20px;flex-wrap:wrap}article button{background:#edf0f8;color:#18294a;padding:12px}article button:first-child{background:white;text-align:left;flex:1;overflow-wrap:anywhere;font-size:18px;min-width:125px}small{display:block;font-weight:400;font-size:13px;color:#51617d;margin-top:4px}
+details{margin-top:28px}summary{cursor:pointer;font-weight:650}#notice{margin-top:18px}#viewer{position:fixed;inset:0;display:flex;flex-direction:column;background:white;padding-bottom:env(safe-area-inset-bottom)}[hidden]{display:none!important}aside{background:#18294a;color:white;padding:env(safe-area-inset-top) 8px 0}aside span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}aside button{flex:none;color:#b6edcd}iframe{border:none;width:100%;flex:1;min-height:0}
+</style>
+<main>
+<header><img src="192.png" alt="">Pocket Shelf<span id="status">Preparing…</span></header>
+<h1>My apps</h1>
+<p>Keep self-contained HTML apps on this device.</p>
+<label>＋ Import HTML<input type=file accept=".html,.htm,text/html" multiple id="picker"></label>
+<button id="install" hidden>Install</button>
+<div id="notice" role=status></div>
+<div id="list"></div>
+<details><summary>Installation & offline use</summary>
+<p>On iPhone, open in Safari and use Share → Add to Home Screen. On Android, use the browser menu → Install app or Add to Home screen.</p>
+<p>Open the installed app online first. Wait for “Offline ready”, then import your files here. Test in airplane mode.</p>
+<p>Import trusted files only. Apps run in isolated frames. External resources, direct browser storage and some browser features are restricted. Edits inside an app last only until you close it unless you export and reimport a new copy.</p>
+<p>Keep backups. Browser data can be cleared or evicted. Anyone using this browser profile can open your apps.</p></details>
+</main>
+<div id="viewer" hidden><aside><button id="back">‹ Shelf</button><span id="caption"></span></aside></div>
+<script src="./shelf.js"></script></html>
