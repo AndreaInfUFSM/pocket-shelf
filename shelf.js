@@ -21,37 +21,45 @@ async function refresh(){
  const rows=await store('getAll'),list=el('list');
  list.replaceChildren();
  if(!rows.length)list.textContent='Your shelf is empty.';
+ rows.sort((a,b)=>(b.imported||0)-(a.imported||0));
  for(const row of rows){
+  const label=row.title||row.name.replace(/\.html?$/i,'');
   const tile=document.createElement('article'),open=document.createElement('button'),meta=document.createElement('small'),remove=document.createElement('button');
-  open.textContent=row.name.replace(/\.html?$/i,'');
-  meta.textContent=Math.ceil(row.size/1024)+' KB · Open →';
+  open.textContent=label;
+  meta.textContent=(row.hash?row.hash.slice(0,10)+" · ":"Legacy · ")+Math.ceil(row.size/1024)+' KB · Open →';
   open.append(meta);
-  open.onclick=()=>launch(row);
+  open.onclick=()=>launch(row).catch(fail);
   remove.textContent='Remove';
-  remove.onclick=async()=>{if(confirm('Remove '+row.name+' from this device?'))try{await store('delete',row.name);await refresh();say('Removed.')}catch(e){fail(e)}};
+  remove.onclick=async()=>{if(confirm('Remove '+label+' '+(row.hash?.slice(0,10)||'')+' from this device?'))try{await store('delete',row.name);await refresh();say('Removed.')}catch(e){fail(e)}};
   tile.append(open,remove);list.append(tile);
  }
 }
 el('picker').onchange=async e=>{
  const files=Array.from(e.target.files);e.target.value='';
- let count=0;
+ let count=0,duplicates=0;
+ el('picker').disabled=true;
  try{
   for(const f of files){
-   if(!/\.html?$/i.test(f.name)||!f.size)continue;
-   if(await store('get',f.name)&&!confirm('Replace the saved copy of '+f.name+'?'))continue;
-   await store('put',{name:f.name,size:f.size,html:await f.text()});count++;
+   check(/\.(html?|zip)$/i.test(f.name)&&f.size,'Choose a ZIP or HTML file.');
+   say('Importing '+f.name+'…');
+   const row=await packageRow(f);
+   if(await store('get',row.name)){duplicates++;continue}
+   await store('add',{...row,imported:Date.now()});count++;
   }
-  say(count+' saved on this device.');await refresh();
- }catch(err){fail(err);refresh().catch(fail)}
+  say(count+' saved · '+duplicates+' already on shelf');
+ }catch(err){say('Import stopped: '+err.message)}
+ finally{el('picker').disabled=false;await refresh().catch(fail)}
 };
-function launch(row){
+async function launch(row){
+ const html=await expand(row);
+ if(!el('viewer').hidden)return;
  const frame=document.createElement('iframe');
  frame.title=row.name;
  frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox');
  frame.referrerPolicy='no-referrer';
  const policy="default-src 'none'; script-src 'unsafe-inline' blob: data:; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'";
- frame.srcdoc='<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="'+policy+'">'+row.html.replace(/^\s*<!doctype html>/i,'');
- el('caption').textContent=row.name;
+ frame.srcdoc='<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="'+policy+'">'+html.replace(/^\s*<!doctype html>/i,'');
+ el('caption').textContent=(row.title||row.name)+(row.hash?' · '+row.hash.slice(0,10):'');
  document.querySelector('main').hidden=true;
  el('viewer').hidden=false;el('viewer').append(frame);
  history.pushState({reading:true},'','#open');
@@ -68,3 +76,81 @@ refresh().catch(fail);
 if('serviceWorker' in navigator && location.protocol!=='file:'){
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>el('status').textContent='Offline ready').catch(()=>el('status').textContent='Offline setup failed');
 }else el('status').textContent='Requires HTTPS';
+
+const limit=64*1024*1024;
+function check(ok,msg='Invalid ZIP structure'){if(!ok)throw Error(msg)}
+const crcTable=Uint32Array.from({length:256},(_,v)=>{
+ for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0);
+ return v;
+});
+function crc(bytes){
+ let v=-1;
+ for(const x of bytes)v=(v>>>8)^crcTable[(v^x)&255];
+ return (~v)>>>0;
+}
+async function unpack(buffer){
+ const view=new DataView(buffer),u=i=>view.getUint16(i,true),v=i=>view.getUint32(i,true);
+ const text=new TextDecoder('utf-8',{fatal:true}),files=new Map();
+ let end=buffer.byteLength-22;
+ while(end>=0&&(v(end)!==0x06054b50||end+22+u(end+20)!==buffer.byteLength))end--;
+ check(end>=0&&!u(end+4)&&!u(end+6)&&u(end+8)===u(end+10));
+ let pos=v(end+16),total=0;
+ check(u(end+10)<=256&&pos+v(end+12)===end);
+ for(let i=0;i<u(end+10);i++){
+  check(v(pos)===0x02014b50);
+  const method=u(pos+10),size=v(pos+24),compressed=v(pos+20),local=v(pos+42);
+  check(!(u(pos+8)&1)&&[0,8].includes(method),'Use an unencrypted ZIP with Store or Deflate compression.');
+  check((total+=size)<=limit,'Expanded package exceeds 64 MiB.');
+  const name=text.decode(new Uint8Array(buffer,pos+46,u(pos+28)));
+  check(name&&!/[\\:\x00-\x1f]/.test(name)&&!name.startsWith('/')&&!name.split('/').some(x=>x==='.'||x==='..')&&!files.has(name),'Duplicate or unsafe ZIP path.');
+  check(v(local)===0x04034b50&&u(local+8)===method&&text.decode(new Uint8Array(buffer,local+30,u(local+26)))===name);
+  const start=local+30+u(local+26)+u(local+28);
+  check(start+compressed<=v(end+16));
+  let data=new Uint8Array(buffer,start,compressed);
+  if(method===8){
+   const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+   const reader=stream.getReader();let offset=0;data=new Uint8Array(size);
+   while(true){
+    const {done,value}=await reader.read();if(done)break;
+    if(offset+value.length>size){await reader.cancel();throw Error('Invalid expanded size')}
+    data.set(value,offset);offset+=value.length;
+   }
+   check(offset===size);
+  }
+  check(data.length===size&&crc(data)===v(pos+16),'Damaged ZIP entry: '+name);
+  if(!name.endsWith('/'))files.set(name,data);
+  pos+=46+u(pos+28)+u(pos+30)+u(pos+32);
+ }
+ check(pos===end&&files.has('index.html'),'Package needs index.html at the ZIP root.');
+ const html=text.decode(files.get('index.html'));files.delete('index.html');
+ const manifest=files.has('package.json')?JSON.parse(text.decode(files.get('package.json'))):null;
+ if(manifest)check(/^[\w .-]{1,45}$/.test(manifest.name||'')&&/^[\w.-]{1,32}$/.test(manifest.version||''),'Check package name and version.');
+ const assets=new Map();let budget=0;
+ for(const [,path] of html.matchAll(/\{\{asset:([^{}]+)\}\}/g)){
+  check(files.has(path),'Missing asset: '+path);
+  const data=files.get(path);
+  check((budget+=data.length)<=limit,'Too many embedded assets.');
+  if(!assets.has(path)){
+   const type=({pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',csv:'text/csv',css:'text/css',js:'text/javascript'})[path.split('.').pop().toLowerCase()]||'application/octet-stream';
+   assets.set(path,new Blob([data],{type}));
+  }
+ }
+ return {html,assets,title:manifest?manifest.name+' '+manifest.version:null};
+}
+async function expand(row){
+ if(!row.assets?.size)return row.html;
+ const urls=new Map();
+ for(const [path,blob] of row.assets){
+  const data=new Uint8Array(await blob.arrayBuffer());let b64='';
+  for(let i=0;i<data.length;i+=24576)b64+=btoa(String.fromCharCode(...data.subarray(i,i+24576)));
+  urls.set(path,'data:'+blob.type+';base64,'+b64);
+ }
+ return row.html.replace(/\{\{asset:([^{}]+)\}\}/g,(_,path)=>urls.get(path));
+}
+async function packageRow(f){
+ check(f.size<=limit,'File exceeds 64 MiB.');
+ const buf=await f.arrayBuffer();
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
+ const pkg=/\.zip$/i.test(f.name)?await unpack(buf):{html:new TextDecoder().decode(buf)};
+ return {...pkg,name:'sha256:'+hash,hash,size:f.size,title:pkg.title||f.name.replace(/\.(zip|html?)$/i,'')};
+}

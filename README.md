@@ -1,9 +1,15 @@
-# Pocket Shelf
+# Pocket Shelf 3.0.0
 
-Serve this directory on its own HTTPS origin. For GitHub Pages, put its contents at the root of a dedicated repository, enable Pages from that branch and open the published URL with its trailing slash. Keep private HTML files out of the repository. For desktop development, use python3 -m http.server 8000 and visit http://localhost:8000/.
+Extract this launcher into its own public directory. Keep private packages outside that directory. Serve it over HTTPS or run python3 -m http.server 8080 --bind 127.0.0.1 from that directory for desktop testing at http://localhost:8080/. A phone needs an HTTPS site. Install from the browser and import inside the installed app.
 
-Install from your mobile browser, then open the installed launcher while online. Wait for Offline ready. Import trusted, self-contained UTF-8 .html or .htm files from the device. Close and reopen in airplane mode to verify. Imported apps are stored in IndexedDB under their filenames. Reimporting the same name offers replacement.
+For an upgrade replace the launcher files at the same URL. Open online, close every launcher tab and installed window, then reopen online until My apps shows 3.0.0 and Offline ready. Do not clear site data. Existing v2 entries appear as Legacy. Different paths on one origin share IndexedDB. Use a separate host or port for staging. For future shell edits bump the visible version in index.html and cache version in sw.js together.
 
-Apps run as sandboxed srcdoc documents. Inline scripts, styles, embedded images and downloads are supported subject to browser restrictions. External links can open in new tabs outside the sandbox. Network resources inside the frame, plugins and origin storage are restricted. This is not a security boundary for untrusted content. Only load trusted files. The launcher does not upload files. Storage is unencrypted and shared with scripts on the hosting origin. Browser cleanup or eviction can remove files. Keep original backups. Save edits using the imported app's own export feature and import the updated file before discarding your original.
+## Testing releases
 
-For updates increment the cache version in sw.js, deploy, reopen online and close all existing windows before relaunching. Keep the same origin and path.
+Build once and send the exact ZIP to each device. Match title, version and ten SHA-256 digits in the shelf or viewer. The code identifies bytes, not authorship. Import keeps differing files side by side, even for the same version. Keep the last working build until both devices pass an airplane-mode restart, launch and attachment test. Remove old builds individually by code. No automatic sync. Changes inside a running app are temporary unless exported. Import saved HTML snapshots separately. Keep backups outside the browser.
+
+## ZIP format
+
+Use root index.html with inline scripts and styles. Optional package.json contains {"name":"Example","version":"1.0.0-test.1"}. For a bundled PDF use <a download="guide.pdf" href="{{asset:docs/guide.pdf}}">Download</a>. These tokens expand to data URLs on launch. Only referenced assets are retained. Ordinary relative links and fetch paths are unsupported. Use UTF-8, Store or Deflate, at most 256 entries and 64 MiB each for archive, expanded total and total asset references. Deflate requires browser DecompressionStream deflate-raw support. ZIP encryption and ZIP64 are unsupported.
+
+Use trusted packages only. Storage and exports are unencrypted. The sandbox restricts direct storage and networking but allows popups and downloads. External links need connectivity.
