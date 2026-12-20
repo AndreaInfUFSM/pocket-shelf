@@ -11,20 +11,47 @@ h1{font-size:clamp(32px,7vw,48px);letter-spacing:-1.7px;margin:40px 0 0}p{color:
 button,label{font:bold 15px system-ui;background:#18294a;color:white;cursor:pointer;display:inline-block;border:0;border-radius:13px;padding:14px 18px}label{background:#b6edcd;color:#152f38}label:focus-within{outline:3px solid #4276de}input{width:1px;height:1px;position:absolute;opacity:0}
 article{background:white;padding:14px;margin:12px 0;border-radius:20px;flex-wrap:wrap}article button{background:#edf0f8;color:#18294a;padding:12px}article button:first-child{background:white;text-align:left;flex:1;overflow-wrap:anywhere;font-size:18px;min-width:125px}small{display:block;font-weight:400;font-size:13px;color:#51617d;margin-top:4px}
 details{margin-top:28px}summary{cursor:pointer;font-weight:650}#notice{margin-top:18px}#viewer{position:fixed;inset:0;display:flex;flex-direction:column;background:white;padding-bottom:env(safe-area-inset-bottom)}[hidden]{display:none!important}aside{background:#18294a;color:white;padding:env(safe-area-inset-top) 8px 0}aside span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}aside button{flex:none;color:#b6edcd}iframe{border:none;width:100%;flex:1;min-height:0}
-#reader{position:fixed;inset:0;background:#18294a;color:white;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#reader nav{display:flex;align-items:center;justify-content:space-between;padding:4px}#reader button{padding:13px;font-size:16px}#reader button:disabled{opacity:.4}#pages{overflow:auto;flex:1;overscroll-behavior:contain;background:#49536a;touch-action:pan-y}#pages canvas{display:block;width:100%;margin:0 auto 8px;background:white}#docname{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#reader .accent{color:#b6edcd}</style>
+#reader{position:fixed;inset:0;background:#18294a;color:white;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#reader nav{display:flex;align-items:center;justify-content:space-between;padding:4px}#reader button{padding:13px;font-size:16px}#reader button:disabled{opacity:.4}#pages{overflow:auto;flex:1;overscroll-behavior:contain;background:#49536a;touch-action:pan-y}#pages canvas{display:block;width:100%;margin:0 auto 8px;background:white}#docname{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#reader .accent{color:#b6edcd}
+#settings{background:white;border-radius:18px;padding:14px 16px}
+#settings summary{padding:5px 0}
+#settings section{border-top:1px solid #e2e7ee;margin-top:15px;padding-top:14px}
+#settings h2{font-size:16px;margin:0}
+#settings p,#settings small{font-size:14px;margin:5px 0 10px;overflow-wrap:anywhere}
+.controls{display:flex;flex-wrap:wrap;gap:8px}
+.controls>*{padding:12px;font-size:14px;min-height:44px}
+.controls button:not(#applyUpdate){background:#edf0f8;color:#18294a}
+button:disabled{opacity:.65}
+#upgrade{margin-top:14px;padding:12px;background:#d8f6e6;border-radius:14px}
+#upgrade button{margin:4px}
+#status{text-align:right;max-width:110px}
+@media(max-width:390px){header{gap:7px;font-size:16px}header img{width:36px}#status{max-width:85px}}
+</style>
 <main>
 <header><img src="192.png" alt="">Pocket Shelf<span id="status">Preparing…</span></header>
-<h1>My apps <small>Pocket Shelf 3.2.0</small></h1>
+<div id="upgrade" hidden role=status>Update ready <button id="applyUpdate">Update &amp; restart</button></div>
+<h1>My apps <small>Pocket Shelf <span id="versionNumber">3.3.0</span></small></h1>
 <p>Versions stay separate. Match the ten-character code across devices.</p>
 <label>＋ Import ZIP or HTML<input type=file accept=".zip,application/zip,.html,.htm,text/html" multiple id="picker"></label>
 <button id="install" hidden>Install</button>
 <div id="notice" role=status></div>
 <div id="list"></div>
+<details id="settings"><summary>Settings &amp; recovery</summary>
+<section><h2>Updates &amp; offline use</h2>
+<p id="cacheReport" role=status>Checking launcher files…</p>
+<div class="controls"><button id="checkUpdate">Check for updates</button><button id="verify">Verify offline files</button><button hidden id="repair">Repair offline files</button></div>
+<small id="updateReport" role=status></small></section>
+<section><h2>Device storage</h2><p id="storageReport" role=status></p>
+<div class="controls"><button id="persist" hidden>Request persistent storage</button></div></section>
+<section><h2>Preferences</h2>
+<p>Back up saved settings for all apps. Keep your original ZIPs separately. Backups can include private notes and are unencrypted.</p>
+<div class="controls"><button id="backup">Export preferences</button><label>Restore JSON<input id="restore" type="file" accept=".json,application/json"></label></div>
+<small id="backupReport" role=status></small></section>
+</details>
 <details><summary>Installation & offline use</summary>
 <p>On iPhone, open in Safari and use Share → Add to Home Screen. On Android, use the browser menu → Install app or Add to Home screen.</p>
 <p>Open the installed app online first. Wait for “Offline ready”, then import your files here. Test in airplane mode.</p>
-<p>Import trusted files only. Apps run in isolated frames. External resources, direct browser storage and some browser features are restricted. Edits inside an app last only until you close it unless you export and reimport a new copy.</p>
+<p>Import trusted files only. Apps run in isolated frames. External resources, direct browser storage and some browser features are restricted. Only apps using Shelf preferences save automatically. For older imports, import the original ZIP again to restore support.</p>
 <p>Keep backups. Browser data can be cleared or evicted. Anyone using this browser profile can open your apps.</p></details>
 </main>
 <div id="viewer" hidden><aside><button id="back">‹ Shelf</button><span id="caption"></span></aside></div>
-<div id="reader" hidden role="dialog" aria-label="Document viewer"><nav><button id="closeDoc" class="accent">‹ Close</button><span id="docname"></span><button id="saveDoc">Save</button></nav><div id="pages"></div><nav><button id="prevDoc" aria-label="Previous document">‹</button><span id="counter"></span><button id="nextDoc" aria-label="Next document">›</button><button id="less">−</button><button id="scale">Fit</button><button id="more">+</button></nav></div><script src="./reader.js"></script><script src="./shelf.js"></script></html>
+<div id="reader" hidden role="dialog" aria-label="Document viewer"><nav><button id="closeDoc" class="accent">‹ Close</button><span id="docname"></span><button id="saveDoc">Save</button></nav><div id="pages"></div><nav><button id="prevDoc" aria-label="Previous document">‹</button><span id="counter"></span><button id="nextDoc" aria-label="Next document">›</button><button id="less">−</button><button id="scale">Fit</button><button id="more">+</button></nav></div><script src="./reader.js"></script><script src="./shelf.js"></script><script src="./maintenance.js"></script></html>

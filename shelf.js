@@ -36,31 +36,40 @@ async function refresh(){
 }
 el('picker').onchange=async e=>{
  const files=Array.from(e.target.files);e.target.value='';
- let count=0,duplicates=0;
+ let count=0,duplicates=0,repaired=0;
  el('picker').disabled=true;
  try{
   for(const f of files){
    check(/\.(html?|zip)$/i.test(f.name)&&f.size,'Choose a ZIP or HTML file.');
    say('Importing '+f.name+'…');
    const row=await packageRow(f);
-   if(await store('get',row.name)){duplicates++;continue}
+   const previous=await store('get',row.name);
+   if(previous){
+    if(row.appId&&!previous.appId){
+     await store('put',{...previous,appId:row.appId});repaired++;
+    }else duplicates++;
+    continue;
+   }
    await store('add',{...row,imported:Date.now()});count++;
   }
-  say(count+' saved · '+duplicates+' already on shelf');
+  say(count+' saved · '+duplicates+' already on shelf'+(repaired?' · '+repaired+' upgraded for preferences':''));
  }catch(err){say('Import stopped: '+err.message)}
  finally{el('picker').disabled=false;await refresh().catch(fail)}
 };
 // The host binds access to the active frame and approved package fingerprint.
 // Keep this database separate from v1 apps so upgrades do not block open tabs.
 let prefsDB, activePrefs;
-function preferenceStore(key, value){
+function openPrefs(){
  prefsDB ??= new Promise((resolve,reject)=>{
   const r=indexedDB.open('pocket-shelf-preferences',1);
   r.onupgradeneeded=()=>r.result.createObjectStore('prefs');
   r.onsuccess=()=>resolve(r.result);
   r.onerror=()=>reject(r.error);
  });
- return prefsDB.then(db=>new Promise((resolve,reject)=>{
+ return prefsDB;
+}
+function preferenceStore(key, value){
+ return openPrefs().then(db=>new Promise((resolve,reject)=>{
   const read=value===undefined;
   const tx=db.transaction('prefs',read?'readonly':'readwrite');
   const store=tx.objectStore('prefs');
@@ -85,7 +94,7 @@ async function settings(row,frame){
   frame.prefSession={frame,key,state};
   const json=JSON.stringify(state.data).replaceAll('<','\\u003c');
   return '<script id="shelfPrefs">window.pocketState=JSON.parse('+JSON.stringify(json)+')</script>';
- }catch{return ''}
+ }catch{alert('Device storage unavailable. Changes in this session will not save automatically.');return ''}
 }
 window.addEventListener('message',async e=>{
  const session=activePrefs;
@@ -135,10 +144,6 @@ let promptEvent;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;el('install').hidden=false});
 el('install').onclick=()=>{promptEvent.prompt();el('install').hidden=true};
 refresh().catch(fail);
-if('serviceWorker' in navigator && location.protocol!=='file:'){
- navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>el('status').textContent='Offline ready').catch(()=>el('status').textContent='Offline setup failed');
-}else el('status').textContent='Requires HTTPS';
-
 const limit=64*1024*1024;
 function check(ok,msg='Invalid ZIP structure'){if(!ok)throw Error(msg)}
 const crcTable=Uint32Array.from({length:256},(_,v)=>{
