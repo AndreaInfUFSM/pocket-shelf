@@ -25,13 +25,42 @@ async function refresh(){
  for(const row of rows){
   const label=row.title||row.name.replace(/\.html?$/i,'');
   const tile=document.createElement('article'),open=document.createElement('button'),meta=document.createElement('small'),remove=document.createElement('button');
-  open.textContent=label;
-  meta.textContent=(row.hash?row.hash.slice(0,10)+" · ":"Legacy · ")+Math.ceil(row.size/1024)+' KB · Open →';
-  open.append(meta);
-  open.onclick=()=>launch(row).catch(fail);
-  remove.textContent='Remove';
-  remove.onclick=async()=>{if(confirm('Remove '+label+' '+(row.hash?.slice(0,10)||'')+' from this device?'))try{await store('delete',row.name);await refresh();say('Removed.')}catch(e){fail(e)}};
-  tile.append(open,remove);list.append(tile);
+  const title=document.createElement('span'),action=document.createElement('span');
+  const more=document.createElement('button'),options=document.createElement('div');
+  const suffix=row.title?.match(/ (\d+\.\d+\.\d+[.\w-]*)$/)?.[1];
+  title.textContent=suffix?label.slice(0,-suffix.length-1):label;
+  const info=document.createElement('small');
+  info.textContent=[suffix,row.hash?.slice(0,10)].filter(Boolean).join(' · ');
+  if(info.textContent)title.append(info);
+  open.className='launch';action.className='openLabel';action.textContent='Open';
+  open.append(title,action);
+  open.onclick=()=>{collapse();launch(row).catch(fail)};
+  options.className='appOptions';options.id='options-'+list.childElementCount;
+  options.hidden=true;
+  more.className='more';more.textContent='•••';
+  more.setAttribute('aria-label','More options for '+label);
+  more.setAttribute('aria-expanded','false');
+  more.setAttribute('aria-controls',options.id);
+  function collapse(){
+   options.hidden=true;more.setAttribute('aria-expanded','false');
+  }
+  more.onclick=()=>{
+   if(!options.hidden){collapse();return}
+   list.querySelector('.more[aria-expanded=true]')?.click();
+   options.hidden=false;more.setAttribute('aria-expanded','true');
+  };
+  tile.onkeydown=e=>{
+   if(e.key==='Escape'&&!options.hidden){collapse();more.focus()}
+  };
+  meta.textContent=Math.ceil(row.size/1024)+' KB';
+  remove.textContent='Remove from shelf';
+  remove.onclick=async()=>{
+   collapse();more.focus();
+   if(!confirm('Remove '+label+' '+(row.hash?.slice(0,10)||'')+' from this device? Your original file and saved preferences will stay intact.'))return;
+   try{await store('delete',row.name);await refresh();say('Removed from shelf.')}catch(e){fail(e)}
+  };
+  options.append(meta,remove);
+  tile.append(open,more,options);list.append(tile);
  }
 }
 el('picker').onchange=async e=>{
@@ -52,7 +81,7 @@ el('picker').onchange=async e=>{
    }
    await store('add',{...row,imported:Date.now()});count++;
   }
-  say(count+' saved · '+duplicates+' already on shelf'+(repaired?' · '+repaired+' upgraded for preferences':''));
+  say([count&&count+' saved',duplicates&&duplicates+' already on shelf',repaired&&repaired+' upgraded for preferences'].filter(Boolean).join(' · '));
  }catch(err){say('Import stopped: '+err.message)}
  finally{el('picker').disabled=false;await refresh().catch(fail)}
 };

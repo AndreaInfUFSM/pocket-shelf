@@ -9,7 +9,18 @@
 header,article,aside{display:flex;align-items:center;gap:12px}header img{border-radius:13px;width:45px}header{font-size:19px;font-weight:750}#status{margin-left:auto;font-size:12px;color:#51617d}
 h1{font-size:clamp(32px,7vw,48px);letter-spacing:-1.7px;margin:40px 0 0}p{color:#51617d;margin:6px 0 18px}
 button,label{font:bold 15px system-ui;background:#18294a;color:white;cursor:pointer;display:inline-block;border:0;border-radius:13px;padding:14px 18px}label{background:#b6edcd;color:#152f38}label:focus-within{outline:3px solid #4276de}input{width:1px;height:1px;position:absolute;opacity:0}
-article{background:white;padding:14px;margin:12px 0;border-radius:20px;flex-wrap:wrap}article button{background:#edf0f8;color:#18294a;padding:12px}article button:first-child{background:white;text-align:left;flex:1;overflow-wrap:anywhere;font-size:18px;min-width:125px}small{display:block;font-weight:400;font-size:13px;color:#51617d;margin-top:4px}
+article{background:white;padding:10px;margin:12px 0;border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:5px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.launch{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font-size:17px;color:#18294a;background:white;padding:12px 5px}
+.launch:hover,.more:hover,.more[aria-expanded=true]{background:#edf0f8}
+.launch>span:first-child{overflow-wrap:anywhere;min-width:0}
+.launch small{font-size:12px;letter-spacing:.1px}
+.openLabel{background:#18294a;color:white;border-radius:12px;padding:12px 14px;font-size:14px}
+.more{background:transparent;color:#51617d;padding:0;width:44px;height:44px;font-size:18px}
+.appOptions{grid-column:1/-1;border-top:1px solid #e2e7ee;padding:10px 5px 4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.appOptions button{font-size:14px;padding:12px;color:#982e32;background:#fff1f1;min-height:44px}
+button:focus-visible,summary:focus-visible{outline:3px solid #4276de;outline-offset:2px}
+small{display:block;font-weight:400;font-size:13px;color:#51617d;margin-top:4px}
 details{margin-top:28px}summary{cursor:pointer;font-weight:650}#notice{margin-top:18px}#viewer{position:fixed;inset:0;display:flex;flex-direction:column;background:white;padding-bottom:env(safe-area-inset-bottom)}[hidden]{display:none!important}aside{background:#18294a;color:white;padding:env(safe-area-inset-top) 8px 0}aside span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}aside button{flex:none;color:#b6edcd}iframe{border:none;width:100%;flex:1;min-height:0}
 #reader{position:fixed;inset:0;background:#18294a;color:white;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#reader nav{display:flex;align-items:center;justify-content:space-between;padding:4px}#reader button{padding:13px;font-size:16px}#reader button:disabled{opacity:.4}#pages{overflow:auto;flex:1;overscroll-behavior:contain;background:#49536a;touch-action:pan-y}#pages canvas{display:block;width:100%;margin:0 auto 8px;background:white}#docname{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#reader .accent{color:#b6edcd}
 #settings{background:white;border-radius:18px;padding:14px 16px}
@@ -29,13 +40,16 @@ button:disabled{opacity:.65}
 <main>
 <header><img src="192.png" alt="">Pocket Shelf<span id="status">Preparing…</span></header>
 <div id="upgrade" hidden role=status>Update ready <button id="applyUpdate">Update &amp; restart</button></div>
-<h1>My apps <small>Pocket Shelf <span id="versionNumber">3.3.0</span></small></h1>
-<p>Versions stay separate. Match the ten-character code across devices.</p>
-<label>＋ Import ZIP or HTML<input type=file accept=".zip,application/zip,.html,.htm,text/html" multiple id="picker"></label>
-<button id="install" hidden>Install</button>
+<h1>My apps</h1>
+<p>Import apps from ZIP or HTML files and open them offline on this device.</p>
+<div class="toolbar"><label>＋ Import app<input type=file accept=".zip,application/zip,.html,.htm,text/html" multiple id="picker"></label>
+<button id="install" hidden>Install</button></div>
 <div id="notice" role=status></div>
 <div id="list"></div>
-<details id="settings"><summary>Settings &amp; recovery</summary>
+<details id="settings"><summary>Settings &amp; help</summary>
+<section><h2>Installation</h2>
+<p>On Android, choose Install or open the browser menu and select Add to Home screen. On iPhone, use Safari → Share → Add to Home Screen.</p>
+<p>Open Pocket Shelf online once. When you see “Offline ready”, import your app and try opening it in airplane mode.</p></section>
 <section><h2>Updates &amp; offline use</h2>
 <p id="cacheReport" role=status>Checking launcher files…</p>
 <div class="controls"><button id="checkUpdate">Check for updates</button><button id="verify">Verify offline files</button><button hidden id="repair">Repair offline files</button></div>
@@ -46,12 +60,11 @@ button:disabled{opacity:.65}
 <p>Back up saved settings for all apps. Keep your original ZIPs separately. Backups can include private notes and are unencrypted.</p>
 <div class="controls"><button id="backup">Export preferences</button><label>Restore JSON<input id="restore" type="file" accept=".json,application/json"></label></div>
 <small id="backupReport" role=status></small></section>
+<section><h2>Privacy &amp; backups</h2>
+<p>Import only files you trust. Anyone using this browser profile can open your apps. Clearing site data removes your apps and saved preferences.</p>
+<p>Only apps that support Shelf preferences save automatically. Keep your original files and backups somewhere private.</p>
+<small>Pocket Shelf <span id="versionNumber">3.3.1</span></small></section>
 </details>
-<details><summary>Installation & offline use</summary>
-<p>On iPhone, open in Safari and use Share → Add to Home Screen. On Android, use the browser menu → Install app or Add to Home screen.</p>
-<p>Open the installed app online first. Wait for “Offline ready”, then import your files here. Test in airplane mode.</p>
-<p>Import trusted files only. Apps run in isolated frames. External resources, direct browser storage and some browser features are restricted. Only apps using Shelf preferences save automatically. For older imports, import the original ZIP again to restore support.</p>
-<p>Keep backups. Browser data can be cleared or evicted. Anyone using this browser profile can open your apps.</p></details>
 </main>
 <div id="viewer" hidden><aside><button id="back">‹ Shelf</button><span id="caption"></span></aside></div>
 <div id="reader" hidden role="dialog" aria-label="Document viewer"><nav><button id="closeDoc" class="accent">‹ Close</button><span id="docname"></span><button id="saveDoc">Save</button></nav><div id="pages"></div><nav><button id="prevDoc" aria-label="Previous document">‹</button><span id="counter"></span><button id="nextDoc" aria-label="Next document">›</button><button id="less">−</button><button id="scale">Fit</button><button id="more">+</button></nav></div><script src="./reader.js"></script><script src="./shelf.js"></script><script src="./maintenance.js"></script></html>

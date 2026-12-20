@@ -1,4 +1,4 @@
-const release='3.3.0';
+const release='3.3.1';
 const prefix='pocket-shelf:'+self.registration.scope+':',version=prefix+release;
 const assets=['./','./index.html','./maintenance.js','./reader.js','./pdf.min.mjs','./pdf.worker.min.mjs','./shelf.js','./manifest.webmanifest','./180.png','./192.png','./512.png'];
 const urls=assets.map(a=>new URL(a,self.registration.scope).href);
