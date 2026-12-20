@@ -1,8 +1,8 @@
-# Pocket Shelf 3.1.0
+# Pocket Shelf 3.2.0
 
 Extract this launcher into its own public directory. Keep private packages outside that directory. Serve it over HTTPS or run python3 -m http.server 8080 --bind 127.0.0.1 from that directory for desktop testing at http://localhost:8080/. A phone needs an HTTPS site. Install from the browser and import inside the installed app.
 
-For an upgrade replace the launcher files at the same URL. Open online, close every launcher tab and installed window, then reopen online until My apps shows 3.1.0 and Offline ready. Do not clear site data. Existing v2 entries appear as Legacy. Different paths on one origin share IndexedDB. Use a separate host or port for staging. For future shell edits bump the visible version in index.html and cache version in sw.js together.
+For an upgrade replace the launcher files at the same URL. Open online, close every launcher tab and installed window, then reopen online until My apps shows 3.2.0 and Offline ready. Do not clear site data. Existing v2 entries appear as Legacy. Different paths on one origin share IndexedDB. Use a separate host or port for staging. For future shell edits bump the visible version in index.html and cache version in sw.js together.
 
 ## Testing releases
 
@@ -23,3 +23,9 @@ From a trusted package, check window.pocketReader and call this on user action:
     parent.postMessage({type:'shelf:pdf', files:[{name:'Guide.pdf', url:'{{asset:docs/guide.pdf}}'}], index:0}, '*')
 
 The parent accepts requests from the active frame only. Use PDF data URLs, a zero-based index and up to 100 files. Swipe between documents at Fit, scroll through pages, pinch or use +/- to zoom. Save exports a copy. Close returns to the same screen. Older packages with download-only links must opt in to the viewer. Use a fallback download when the reader is unavailable.
+
+## Local preferences
+
+A ZIP can opt in with a stable package.json app_id (lowercase letters, numbers, dots, hyphens or underscores). The first import that opens creates local state. Approve a new fingerprint only if you trust it to read and update that app's data. Cancel opens a session without access. Previously approved versions retain access. Removing a package leaves preferences available to later versions. Clearing site data erases both packages and preferences.
+
+The app receives window.pocketState before its scripts run. Send parent.postMessage({type:'shelf:save',data:object},'*') to replace that JSON object (up to 131072 characters). Listen for shelf:saveError. Only the active frame can write to its assigned key. Use one open instance per app. Last save wins. State is local to the device and browser profile.

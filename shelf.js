@@ -50,6 +50,55 @@ el('picker').onchange=async e=>{
  }catch(err){say('Import stopped: '+err.message)}
  finally{el('picker').disabled=false;await refresh().catch(fail)}
 };
+// The host binds access to the active frame and approved package fingerprint.
+// Keep this database separate from v1 apps so upgrades do not block open tabs.
+let prefsDB, activePrefs;
+function preferenceStore(key, value){
+ prefsDB ??= new Promise((resolve,reject)=>{
+  const r=indexedDB.open('pocket-shelf-preferences',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('prefs');
+  r.onsuccess=()=>resolve(r.result);
+  r.onerror=()=>reject(r.error);
+ });
+ return prefsDB.then(db=>new Promise((resolve,reject)=>{
+  const read=value===undefined;
+  const tx=db.transaction('prefs',read?'readonly':'readwrite');
+  const store=tx.objectStore('prefs');
+  const r=read?store.get(key):store.put(value,key);
+  tx.oncomplete=()=>resolve(r.result);
+  tx.onabort=()=>reject(tx.error);
+ }));
+}
+async function settings(row,frame){
+ if(!row.appId||!row.hash)return '';
+ try{
+  const key=row.appId;
+  const record=await preferenceStore(key);
+  if(record && !record.allowed.includes(row.hash)){
+   if(!confirm(row.title+' ('+row.hash.slice(0,10)+') requests saved preferences for '+key+
+    '. Only approve a trusted update. Cancel opens without saved preferences.'))return '';
+   record.allowed.push(row.hash);
+   await preferenceStore(key,record);
+  }
+  const state=record||{allowed:[row.hash],data:{}};
+  if(!record)await preferenceStore(key,state);
+  frame.prefSession={frame,key,state};
+  const json=JSON.stringify(state.data).replaceAll('<','\\u003c');
+  return '<script id="shelfPrefs">window.pocketState=JSON.parse('+JSON.stringify(json)+')</script>';
+ }catch{return ''}
+}
+window.addEventListener('message',async e=>{
+ const session=activePrefs;
+ if(!session||e.source!==session.frame.contentWindow||e.data?.type!=='shelf:save')return;
+ try{
+  const text=JSON.stringify(e.data.data);
+  check(text.length<=131072 && text.startsWith('{'),'Invalid preferences');
+  session.state.data=JSON.parse(text);
+  await preferenceStore(session.key,session.state);
+ }catch{
+  if(activePrefs===session)e.source.postMessage({type:'shelf:saveError'},'*');
+ }
+});
 async function launch(row){
  const html=await expand(row);
  if(!el('viewer').hidden)return;
@@ -58,7 +107,10 @@ async function launch(row){
  frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox');
  frame.referrerPolicy='no-referrer';
  const policy="default-src 'none'; script-src 'unsafe-inline' blob: data:; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'";
- frame.srcdoc='<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="'+policy+'">'+"<script>window.pocketReader=true</script>"+html.replace(/^\s*<!doctype html>/i,'');
+ const init=await settings(row,frame);
+ if(!el('viewer').hidden)return;
+ activePrefs=frame.prefSession;
+ frame.srcdoc='<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="'+policy+'">'+"<script>window.pocketReader=true</script>"+init+html.replace(/^\s*<!doctype html>/i,'');
  el('caption').textContent=(row.title||row.name)+(row.hash?' · '+row.hash.slice(0,10):'');
  document.querySelector('main').hidden=true;
 
@@ -66,6 +118,7 @@ async function launch(row){
  el('viewer').hidden=false;el('viewer').append(frame);
 }
 function returnHome(){
+ activePrefs=null;
  closeReader();
  document.querySelector('iframe')?.remove();
  el('viewer').hidden=true;document.querySelector('main').hidden=false;say('');
@@ -144,7 +197,9 @@ async function unpack(buffer){
    assets.set(path,new Blob([data],{type}));
   }
  }
- return {html,assets,title:manifest?manifest.name+' '+manifest.version:null};
+ const appId=manifest?.app_id;
+ if(appId!==undefined)check(typeof appId==='string'&&/^[a-z0-9._-]{1,64}$/.test(appId),'Invalid application ID');
+ return {html,assets,appId,title:manifest?manifest.name+' '+manifest.version:null};
 }
 async function expand(row){
  if(!row.assets?.size)return row.html;
