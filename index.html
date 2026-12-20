@@ -41,8 +41,8 @@ button:disabled{opacity:.65}
 <header><img src="192.png" alt="">Pocket Shelf<span id="status">Preparing…</span></header>
 <div id="upgrade" hidden role=status>Update ready <button id="applyUpdate">Update &amp; restart</button></div>
 <h1>My apps</h1>
-<p>Import apps from ZIP or HTML files and open them offline on this device.</p>
-<div class="toolbar"><label>＋ Import app<input type=file accept=".zip,application/zip,.html,.htm,text/html" multiple id="picker"></label>
+<p>Import apps from ZIP, .shelf or HTML files and open them offline on this device.</p>
+<div class="toolbar"><label>＋ Import app<input type=file accept=".zip,.shelf,application/octet-stream,application/zip,.html,.htm,text/html" multiple id="picker"></label>
 <button id="install" hidden>Install</button></div>
 <div id="notice" role=status></div>
 <div id="list"></div>
@@ -63,7 +63,7 @@ button:disabled{opacity:.65}
 <section><h2>Privacy &amp; backups</h2>
 <p>Import only files you trust. Anyone using this browser profile can open your apps. Clearing site data removes your apps and saved preferences.</p>
 <p>Only apps that support Shelf preferences save automatically. Keep your original files and backups somewhere private.</p>
-<small>Pocket Shelf <span id="versionNumber">3.3.1</span></small></section>
+<small>Pocket Shelf <span id="versionNumber">3.3.2</span></small></section>
 </details>
 </main>
 <div id="viewer" hidden><aside><button id="back">‹ Shelf</button><span id="caption"></span></aside></div>

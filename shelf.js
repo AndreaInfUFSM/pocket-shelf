@@ -69,7 +69,7 @@ el('picker').onchange=async e=>{
  el('picker').disabled=true;
  try{
   for(const f of files){
-   check(/\.(html?|zip)$/i.test(f.name)&&f.size,'Choose a ZIP or HTML file.');
+   check(/\.(html?|zip|shelf)$/i.test(f.name)&&f.size,'Choose a ZIP, .shelf or HTML file.');
    say('Importing '+f.name+'…');
    const row=await packageRow(f);
    const previous=await store('get',row.name);
@@ -249,6 +249,6 @@ async function packageRow(f){
  check(f.size<=limit,'File exceeds 64 MiB.');
  const buf=await f.arrayBuffer();
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
- const pkg=/\.zip$/i.test(f.name)?await unpack(buf):{html:new TextDecoder().decode(buf)};
- return {...pkg,name:'sha256:'+hash,hash,size:f.size,title:pkg.title||f.name.replace(/\.(zip|html?)$/i,'')};
+ const pkg=/\.(zip|shelf)$/i.test(f.name)?await unpack(buf):{html:new TextDecoder().decode(buf)};
+ return {...pkg,name:'sha256:'+hash,hash,size:f.size,title:pkg.title||f.name.replace(/\.(zip|shelf|html?)$/i,'')};
 }
